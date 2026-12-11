@@ -84,7 +84,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 // הגדרות
 $('srv').value=cfg.srv;$('top').value=cfg.top;
 $('gear').onclick=()=>{const s=$('set');s.style.display=s.style.display==='block'?'none':'block'};
-$('save').onclick=()=>{cfg={srv:$('srv').value.trim().replace(/\/+$/,''),top:$('top').value.trim()};ls.set('cfg',cfg);say('נשמר','ok')};
+const keep=()=>{cfg={srv:$('srv').value.trim().replace(/\/+$/,'')||'https://ntfy.sh',top:$('top').value.trim()};ls.set('cfg',cfg)};
+$('srv').oninput=keep;$('top').oninput=keep;
+$('save').onclick=()=>{keep();say('נשמר','ok');$('set').style.display='none'};
+if(!cfg.top)$('set').style.display='block';
 $('test').onclick=()=>post('בדיקה מאפליקציית התזכורות','',true);
 
 // בחירת זמן
@@ -120,7 +123,8 @@ function whenText(d){
   return{'10m':'עוד 10 דק\'','30m':'עוד חצי שעה','1h':'עוד שעה','3h':'עוד 3 שעות'}[d]||d;
 }
 async function post(text,d,isTest){
-  if(!cfg.top){say('חסר שם ערוץ בהגדרות','err');return}
+  keep();
+  if(!cfg.top){say('כתוב את שם הערוץ בשדה למעלה','err');$('set').style.display='block';$('top').focus();scrollTo(0,0);return}
   const body={topic:cfg.top,message:text,title:isTest?'בדיקה':'⏰ תזכורת',tags:['alarm_clock'],priority:4};
   if(d)body.delay=d;
   say('שולח...');
