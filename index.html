@@ -107,7 +107,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 <details><summary>נשלחו לאחרונה ▾</summary>
 <ul id="hist"></ul>
 </details>
-<p class="hint" style="margin-top:10px">גרסה 7 · שני כפתורים</p>
+<p class="hint" style="margin-top:10px">גרסה 8 · יומן ישיר</p>
 </main>
 
 <script src="parse.js"></script>
@@ -122,7 +122,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 // הגדרות
 $('srv').value=cfg.srv;$('top').value=cfg.top;
 $('gear').onclick=()=>{const s=$('set');s.style.display=s.style.display==='block'?'none':'block'};
-const keep=()=>{cfg={srv:$('srv').value.trim().replace(/\/+$/,'')||'https://ntfy.sh',top:$('top').value.trim()};ls.set('cfg',cfg)};
+const keep=()=>{cfg=Object.assign(cfg,{srv:$('srv').value.trim().replace(/\/+$/,'')||'https://ntfy.sh',top:$('top').value.trim()});ls.set('cfg',cfg)};
+// חיבור "יומן ישיר": נפתח פעם אחת מקישור עם #g=...&k=... (הקוד הסודי לא נשמר באתר, רק בנייד)
+{const h=new URLSearchParams(location.hash.slice(1));if(h.get('g')&&h.get('k')){cfg.gid=h.get('g');cfg.gkey=h.get('k');ls.set('cfg',cfg);history.replaceState(null,'',location.pathname);setTimeout(()=>say('✔ יומן ישיר חובר','ok'),50)}}
+const gas=()=>cfg.gid&&cfg.gkey;let calFallback=false;
 $('srv').oninput=keep;$('top').oninput=keep;
 $('save').onclick=()=>{keep();say('נשמר','ok');$('set').style.display='none'};
 if(!cfg.top)$('set').style.display='block';
@@ -248,6 +251,8 @@ $('send').onclick=()=>{
   if(!t){say('אין טקסט. לחץ על המיקרופון ודבר','err');return}
   if(!$('cal').hidden){
     if(!$('cGo').href){say('חסר תאריך','err');return}
+    if(gas()&&!calFallback){saveCal();return}
+    calFallback=false;
     window.open($('cGo').href,'_blank');toCal();
     say('נפתח היומן. לחץ שם "שמירה"','ok');reset();
     return;
@@ -256,7 +261,19 @@ $('send').onclick=()=>{
   if(/^\d{9,}$/.test(delay)&&delay*1000-Date.now()>3*86400e3){say('אפשר עד 3 ימים קדימה','err');return}
   post(t,delay,false);
 };
-function reset(){auto=false;mode='rem';$('txt').value='';lastTxt='';$('cal').hidden=true;$('whenBox').hidden=false;$('at').value='';$('at').hidden=true;delay='';pick(document.querySelector('#when button'));lbl()}
+async function saveCal(){
+  const d=$('cD').value,h=$('cH').value,b={key:cfg.gkey,title:$('cT').value.trim()||'אירוע',location:$('cP').value.trim(),details:$('txt').value.trim().replace(CALW,'')};
+  if(h){const st=new Date(d+'T'+h).getTime();b.start=st;b.end=st+3600e3}else{b.allDay=true;b.date=d}
+  say('שומר ביומן...');$('send').disabled=true;
+  try{
+    const r=await fetch('https://script.google.com/macros/s/'+cfg.gid+'/exec',{method:'POST',body:JSON.stringify(b)});
+    const j=await r.json();if(!j.ok)throw new Error(j.err||'?');
+    const what=$('cT').value+' · '+d.split('-').reverse().slice(0,2).join('/')+(h?' '+h:'');
+    toCal();reset();say('✔ נשמר ביומן: '+what,'ok');
+  }catch(e){calFallback=true;say('לא נשמר ('+e.message+'). לחץ שוב לפתוח את היומן','err')}
+  finally{$('send').disabled=false}
+}
+function reset(){calFallback=false;auto=false;mode='rem';$('txt').value='';lastTxt='';$('cal').hidden=true;$('whenBox').hidden=false;$('at').value='';$('at').hidden=true;delay='';pick(document.querySelector('#when button'));lbl()}
 function show(){
   $('hist').innerHTML=ls.get('hist',[]).map(h=>'<li>'+esc(h.t)+'<small>'+esc(h.w)+' · נשלח '+esc(new Date(h.s).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))+'</small></li>').join('')||'<li><small>עדיין אין</small></li>';
 }
