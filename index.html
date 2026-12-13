@@ -44,7 +44,7 @@ li small{display:block;color:#cbd5e1}
 #set label{display:block;margin-top:8px;font-size:15px}
 .sm{padding:0 14px;margin-top:10px}
 .cal{background:#fff;color:var(--ink);border-radius:12px;padding:10px 12px;margin-top:10px;border-right:8px solid #4285f4}
-.sum{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600}
+.sum{display:flex;align-items:center;gap:6px;font-size:17px;font-weight:600}
 .sum span{flex:1}
 .fix{background:#eef2ff;border:0;border-radius:8px;min-height:40px;padding:0 12px;font-size:15px;color:#1a3e8c}
 details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;display:flex;align-items:center}
@@ -76,7 +76,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 <textarea id="txt" placeholder="כאן יופיע הטקסט. אפשר גם לתקן ביד, או ללחוץ על המיקרופון של המקלדת"></textarea>
 
 <div class="cal" id="cal" hidden>
-  <div class="sum"><span id="cSum"></span><button class="fix" id="cFix">✏ תיקון</button></div>
+  <div class="sum"><span id="cSum"></span><button class="fix" id="cFix">✏ תיקון</button><button class="fix" id="cNo">✖ ביטול</button></div>
   <div id="cEd" hidden>
   <label>מה<input id="cT"></label>
   <div class="row">
@@ -107,7 +107,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 <details><summary>נשלחו לאחרונה ▾</summary>
 <ul id="hist"></ul>
 </details>
-<p class="hint" style="margin-top:10px">גרסה 8 · יומן ישיר</p>
+<p class="hint" style="margin-top:10px">גרסה 9 · ביטול</p>
 </main>
 
 <script src="parse.js"></script>
@@ -216,6 +216,7 @@ function sum(){
   $('cSum').textContent='📅 '+([$('cT').value,d+($('cH').value?' '+$('cH').value:''),$('cP').value].filter(Boolean).join(' · ')||'אירוע ליומן: מה, מתי ואיפה');
 }
 $('cFix').onclick=()=>{$('cEd').hidden=!$('cEd').hidden};
+$('cNo').onclick=()=>{if(on)stop();setTimeout(()=>{reset();say('בוטל')},450)};
 ['cT','cD','cH','cP'].forEach(id=>$(id).oninput=()=>{link();sum()});
 $('txt').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(understand,800)});
 function toCal(){
