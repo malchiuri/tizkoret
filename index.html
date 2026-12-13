@@ -17,22 +17,23 @@
 :root{--bg:#14213d;--card:#fff8d6;--ink:#1b1b1b;--acc:#fca311;--rec:#e63946;--mut:#6b7280}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:#fff;font:17px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
-main{max-width:520px;margin:0 auto;padding:18px 16px 40px}
-h1{font-size:26px;margin:4px 0 14px;display:flex;justify-content:space-between;align-items:center}
+main{max-width:520px;margin:0 auto;padding:8px 14px 30px}
+h1{font-size:22px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center}
 .gear{background:none;border:0;color:#fff;font-size:26px;width:44px;height:44px}
-.mic{display:block;margin:6px auto 12px;width:150px;height:150px;border-radius:50%;border:0;background:var(--acc);color:#14213d;font-size:20px;font-weight:700;box-shadow:0 8px 0 #c47d00}
+.mic{display:block;margin:2px auto 10px;width:112px;height:112px;border-radius:50%;border:0;background:var(--acc);color:#14213d;font-size:20px;font-weight:700;box-shadow:0 8px 0 #c47d00}
 .mic.on{background:var(--rec);color:#fff;box-shadow:0 8px 0 #9d1f2a;animation:p 1.2s infinite}
 @media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
 @keyframes p{50%{transform:scale(1.05)}}
-.hint{color:#cbd5e1;font-size:14px;text-align:center;margin:0 0 12px}
-textarea{width:100%;min-height:130px;background:var(--card);color:var(--ink);border:0;border-radius:10px;padding:12px;font-family:inherit;font-size:18px;line-height:1.5;resize:vertical}
-h2{font-size:17px;margin:18px 0 8px;color:#e5e7eb}
-.when{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.hint{color:#cbd5e1;font-size:14px;text-align:center;margin:0 0 8px}
+textarea{width:100%;min-height:84px;height:84px;background:var(--card);color:var(--ink);border:0;border-radius:10px;padding:12px;font-family:inherit;font-size:18px;line-height:1.5;resize:vertical}
+h2{font-size:16px;margin:10px 0 6px;color:#e5e7eb}
+.when{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.when button{min-height:42px}
 .when button,.big,.sm{min-height:48px;border-radius:10px;border:2px solid #334a7a;background:#1f3160;color:#fff;font-size:16px}
 .when button.sel{background:var(--acc);border-color:var(--acc);color:#14213d;font-weight:700}
 input{width:100%;min-height:48px;font-size:16px;border-radius:10px;border:0;padding:8px 10px;margin-top:8px}
-.big{width:100%;margin-top:18px;background:#2a9d8f;border-color:#2a9d8f;font-size:20px;font-weight:700;min-height:58px}
-.msg{min-height:26px;margin-top:10px;text-align:center;font-weight:700}
+.big{width:100%;margin-top:12px;background:#2a9d8f;border-color:#2a9d8f;font-size:20px;font-weight:700;min-height:58px}
+.msg{min-height:24px;margin-top:6px;text-align:center;font-weight:700}
 .ok{color:#8ef0b0}.err{color:#ffb4b4}
 ul{list-style:none;padding:0;margin:0}
 li{background:#1f3160;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:15px}
@@ -40,7 +41,11 @@ li small{display:block;color:#cbd5e1}
 #set{display:none;background:#1f3160;border-radius:10px;padding:12px;margin-bottom:12px}
 #set label{display:block;margin-top:8px;font-size:15px}
 .sm{padding:0 14px;margin-top:10px}
-.cal{background:#fff;color:var(--ink);border-radius:12px;padding:12px 14px 14px;margin-top:14px;border-top:8px solid #4285f4}
+.cal{background:#fff;color:var(--ink);border-radius:12px;padding:10px 12px;margin-top:10px;border-right:8px solid #4285f4}
+.sum{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600}
+.sum span{flex:1}
+.fix{background:#eef2ff;border:0;border-radius:8px;min-height:40px;padding:0 12px;font-size:15px;color:#1a3e8c}
+details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;display:flex;align-items:center}
 .cal h2{color:#1a3e8c;margin:2px 0 4px}
 .cal label{display:block;font-size:14px;color:#374151;margin-top:8px}
 .cal input{background:#f1f5f9;margin-top:4px;color:var(--ink)}
@@ -61,38 +66,43 @@ li small{display:block;color:#cbd5e1}
 </div>
 
 <button class="mic" id="mic">🎤<br>לחץ ודבר</button>
-<p class="hint" id="hint">דבר. כשתשתוק, ההקלטה תיעצר לבד</p>
+<p class="hint" id="hint">לחץ ודבר. כשתשתוק, ההקלטה תיעצר לבד</p>
 
 <textarea id="txt" placeholder="כאן יופיע הטקסט. אפשר גם לתקן ביד, או ללחוץ על המיקרופון של המקלדת"></textarea>
 
 <div class="cal" id="cal" hidden>
-  <h2>📅 אירוע ליומן</h2>
+  <div class="sum"><span id="cSum"></span><button class="fix" id="cFix">✏ תיקון</button></div>
+  <div id="cEd" hidden>
   <label>מה<input id="cT"></label>
   <div class="row">
     <label>תאריך<input type="date" id="cD"></label>
     <label>שעה<input type="time" id="cH"></label>
   </div>
   <label>איפה<input id="cP"></label>
+  </div>
   <a id="cGo" hidden></a>
 </div>
 
+<div id="whenBox">
 <h2>מתי להזכיר?</h2>
 <div class="when" id="when">
   <button data-d="">עכשיו</button>
-  <button data-d="10m">עוד 10 דק'</button>
-  <button data-d="30m">עוד חצי שעה</button>
-  <button data-d="1h">עוד שעה</button>
-  <button data-d="3h">עוד 3 שעות</button>
-  <button data-d="tom8">מחר 08:00</button>
+  <button data-d="10m">10 דק'</button>
+  <button data-d="30m">חצי שעה</button>
+  <button data-d="1h">שעה</button>
+  <button data-d="tom8">מחר 8:00</button>
+  <button data-d="other">זמן אחר…</button>
 </div>
-<input type="datetime-local" id="at" aria-label="תאריך ושעה אחרים">
+<input type="datetime-local" id="at" aria-label="תאריך ושעה אחרים" hidden>
+</div>
 
 <button class="big" id="send">שלח תזכורת</button>
 <div class="msg" id="msg"></div>
 
-<h2>נשלחו לאחרונה</h2>
+<details><summary>נשלחו לאחרונה ▾</summary>
 <ul id="hist"></ul>
-<p class="hint" style="margin-top:16px">גרסה 4 · פחות לחיצות</p>
+</details>
+<p class="hint" style="margin-top:10px">גרסה 5 · מסך אחד</p>
 </main>
 
 <script src="parse.js"></script>
@@ -116,7 +126,8 @@ $('test').onclick=()=>post('בדיקה מאפליקציית התזכורות',''
 // בחירת זמן
 const pick=b=>{document.querySelectorAll('#when button').forEach(x=>x.classList.toggle('sel',x===b))};
 document.querySelectorAll('#when button').forEach(b=>b.onclick=()=>{
-  pick(b);$('at').value='';
+  if(b.dataset.d==='other'){pick(b);$('at').hidden=false;$('at').focus();try{$('at').showPicker()}catch(e){}return}
+  pick(b);$('at').value='';$('at').hidden=true;
   if(b.dataset.d==='tom8'){const t=new Date();t.setDate(t.getDate()+1);t.setHours(8,0,0,0);delay=String(Math.floor(t/1000))}
   else delay=b.dataset.d;
   lbl();
@@ -135,8 +146,6 @@ else{
   rec.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){on=false;kb()}else say('תקלה בהקלטה: '+e.error,'err')};
   rec.onend=()=>{if(on){try{base=$('txt').value+' ';rec.start()}catch(e){stop()}}};
   $('mic').onclick=()=>on?stop():start();
-  // מאזין לבד כשפותחים את האפליקציה (אם כבר אישרת מיקרופון)
-  try{navigator.permissions.query({name:'microphone'}).then(p=>{if(p.state==='granted'&&cfg.top)start()}).catch(()=>{})}catch(e){}
 }
 function start(){base=$('txt').value?$('txt').value+' ':'';on=true;clearTimeout(sil);sil=setTimeout(stop,8000);$('mic').classList.add('on');$('mic').innerHTML='⏹<br>מקליט... לחץ לסיום';try{rec.start()}catch(e){}}
 function stop(){clearTimeout(sil);on=false;$('mic').classList.remove('on');$('mic').innerHTML='🎤<br>לחץ ודבר';try{rec.stop()}catch(e){};setTimeout(understand,400)}
@@ -149,10 +158,10 @@ function understand(){
   const t=$('txt').value.trim();
   if(t===lastTxt)return; lastTxt=t;
   const r=window.parseHe?parseHe(t):{found:false};
-  if(!t||!r.found){$('cal').hidden=true;lbl();return}
+  if(!t||!r.found){$('cal').hidden=true;$('whenBox').hidden=false;lbl();return}
   $('cT').value=r.title||t;$('cP').value=r.place;
   $('cD').value=ymd(r.start);$('cH').value=r.allDay?'':p2(r.start.getHours())+':'+p2(r.start.getMinutes());
-  $('cal').hidden=false;link();
+  $('cal').hidden=false;$('whenBox').hidden=true;$('cEd').hidden=true;sum();link();
   // גם התזכורת ל-NTFY מקבלת את הזמן שנאמר (עד 3 ימים קדימה)
   if(!r.allDay&&r.start>Date.now()&&r.start-Date.now()<=3*86400e3){
     $('at').value=ymd(r.start)+'T'+p2(r.start.getHours())+':'+p2(r.start.getMinutes());
@@ -182,7 +191,12 @@ function link(){
   q.set('details',$('txt').value.trim());
   $('cGo').href='https://calendar.google.com/calendar/render?'+q.toString();
 }
-['cT','cD','cH','cP'].forEach(id=>$(id).oninput=link);
+function sum(){
+  const d=$('cD').value?$('cD').value.split('-').reverse().slice(0,2).join('/'):'';
+  $('cSum').textContent='📅 '+[$('cT').value,d+($('cH').value?' '+$('cH').value:''),$('cP').value].filter(Boolean).join(' · ');
+}
+$('cFix').onclick=()=>{$('cEd').hidden=!$('cEd').hidden};
+['cT','cD','cH','cP'].forEach(id=>$(id).oninput=()=>{link();sum()});
 $('txt').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(understand,800)});
 function toCal(){
   const h=ls.get('hist',[]);h.unshift({t:'📅 '+$('cT').value,w:'יומן '+$('cD').value.split('-').reverse().join('/')+($('cH').value?' '+$('cH').value:''),s:Date.now()});ls.set('hist',h.slice(0,20));show()}
@@ -226,7 +240,7 @@ $('send').onclick=()=>{
   if(/^\d{9,}$/.test(delay)&&delay*1000-Date.now()>3*86400e3){say('אפשר עד 3 ימים קדימה','err');return}
   post(t,delay,false);
 };
-function reset(){$('txt').value='';lastTxt='';$('cal').hidden=true;$('at').value='';delay='';pick(document.querySelector('#when button'));lbl()}
+function reset(){$('txt').value='';lastTxt='';$('cal').hidden=true;$('whenBox').hidden=false;$('at').value='';$('at').hidden=true;delay='';pick(document.querySelector('#when button'));lbl()}
 function show(){
   $('hist').innerHTML=ls.get('hist',[]).map(h=>'<li>'+esc(h.t)+'<small>'+esc(h.w)+' · נשלח '+esc(new Date(h.s).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))+'</small></li>').join('')||'<li><small>עדיין אין</small></li>';
 }
