@@ -66,7 +66,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 </div>
 
 <button class="mic" id="mic">🎤<br>לחץ ודבר</button>
-<p class="hint" id="hint">לחץ ודבר. כשתשתוק, ההקלטה תיעצר לבד</p>
+<p class="hint" id="hint">לחץ ודבר. ליומן: התחל במילה "יומן"</p>
 
 <textarea id="txt" placeholder="כאן יופיע הטקסט. אפשר גם לתקן ביד, או ללחוץ על המיקרופון של המקלדת"></textarea>
 
@@ -102,7 +102,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 <details><summary>נשלחו לאחרונה ▾</summary>
 <ul id="hist"></ul>
 </details>
-<p class="hint" style="margin-top:10px">גרסה 5 · מסך אחד</p>
+<p class="hint" style="margin-top:10px">גרסה 6 · מילת יומן</p>
 </main>
 
 <script src="parse.js"></script>
@@ -127,13 +127,13 @@ $('test').onclick=()=>post('בדיקה מאפליקציית התזכורות',''
 const pick=b=>{document.querySelectorAll('#when button').forEach(x=>x.classList.toggle('sel',x===b))};
 document.querySelectorAll('#when button').forEach(b=>b.onclick=()=>{
   if(b.dataset.d==='other'){pick(b);$('at').hidden=false;$('at').focus();try{$('at').showPicker()}catch(e){}return}
-  pick(b);$('at').value='';$('at').hidden=true;
+  pick(b);$('at').value='';$('at').hidden=true;auto=false;
   if(b.dataset.d==='tom8'){const t=new Date();t.setDate(t.getDate()+1);t.setHours(8,0,0,0);delay=String(Math.floor(t/1000))}
   else delay=b.dataset.d;
   lbl();
 });
 pick(document.querySelector('#when button'));
-$('at').onchange=()=>{const v=$('at').value;if(!v)return;pick(null);delay=String(Math.floor(new Date(v)/1000));lbl()};
+$('at').onchange=()=>{const v=$('at').value;if(!v)return;auto=false;pick(null);delay=String(Math.floor(new Date(v)/1000));lbl()};
 
 // הקלטה ותמלול
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -157,22 +157,31 @@ let lastTxt='';
 function understand(){
   const t=$('txt').value.trim();
   if(t===lastTxt)return; lastTxt=t;
-  const r=window.parseHe?parseHe(t):{found:false};
-  if(!t||!r.found){$('cal').hidden=true;$('whenBox').hidden=false;lbl();return}
-  $('cT').value=r.title||t;$('cP').value=r.place;
-  $('cD').value=ymd(r.start);$('cH').value=r.allDay?'':p2(r.start.getHours())+':'+p2(r.start.getMinutes());
-  $('cal').hidden=false;$('whenBox').hidden=true;$('cEd').hidden=true;sum();link();
-  // גם התזכורת ל-NTFY מקבלת את הזמן שנאמר (עד 3 ימים קדימה)
-  if(!r.allDay&&r.start>Date.now()&&r.start-Date.now()<=3*86400e3){
-    $('at').value=ymd(r.start)+'T'+p2(r.start.getHours())+':'+p2(r.start.getMinutes());
-    pick(null);delay=String(Math.floor(r.start/1000));
+  // מילת פתיחה "יומן" = אירוע ליומן Google. בלי מילת פתיחה = תזכורת ל-NTFY
+  const isCal=CALW.test(t), body=t.replace(CALW,'');
+  const r=window.parseHe&&body?parseHe(body):{found:false};
+  if(isCal){
+    $('whenBox').hidden=true;$('cal').hidden=false;$('cEd').hidden=true;
+    if(r.found){
+      $('cT').value=r.title||body;$('cP').value=r.place;
+      $('cD').value=ymd(r.start);$('cH').value=r.allDay?'':p2(r.start.getHours())+':'+p2(r.start.getMinutes());
+    }else{$('cT').value=body;$('cP').value='';$('cD').value='';$('cH').value='';if(body)$('cEd').hidden=false}
+    sum();link();lbl();return;
   }
+  $('cal').hidden=true;$('whenBox').hidden=false;
+  // תזכורת: אם נאמרה שעה (עד 3 ימים קדימה) היא נקבעת לבד
+  if(r.found&&!r.allDay&&r.start>Date.now()&&r.start-Date.now()<=3*86400e3){
+    $('at').value=ymd(r.start)+'T'+p2(r.start.getHours())+':'+p2(r.start.getMinutes());$('at').hidden=false;
+    pick(null);delay=String(Math.floor(r.start/1000));auto=true;
+  }else if(auto){auto=false;$('at').value='';$('at').hidden=true;delay='';pick(document.querySelector('#when button'))}
   lbl();
 }
+const CALW=/^\s*(?:ל|ב)?יומן[\s,.:\-]*/;
+let auto=false;
 const okTs=d=>/^\d{9,}$/.test(d)&&d*1000>Date.now()&&d*1000-Date.now()<=3*86400e3;
 function lbl(){
   const c=!$('cal').hidden;
-  $('send').textContent=c?(delay&&(!/^\d{9,}$/.test(delay)||okTs(delay))?'📅 ליומן + תזכורת':'📅 הוסף ליומן'):'שלח תזכורת';
+  $('send').textContent=c?'📅 הוסף ליומן':'שלח תזכורת';
 }
 function link(){
   const d=$('cD').value.replace(/-/g,''),h=$('cH').value;
@@ -188,7 +197,7 @@ function link(){
   }
   const q=new URLSearchParams({action:'TEMPLATE',text:$('cT').value.trim()||'אירוע',dates,ctz:'Asia/Jerusalem'});
   if($('cP').value.trim())q.set('location',$('cP').value.trim());
-  q.set('details',$('txt').value.trim());
+  q.set('details',$('txt').value.trim().replace(CALW,''));
   $('cGo').href='https://calendar.google.com/calendar/render?'+q.toString();
 }
 function sum(){
@@ -232,15 +241,14 @@ $('send').onclick=()=>{
   if(!$('cal').hidden){
     if(!$('cGo').href){say('חסר תאריך','err');return}
     window.open($('cGo').href,'_blank');toCal();
-    if(delay&&(!/^\d{9,}$/.test(delay)||okTs(delay)))post(t,delay,false);
-    else{say('נפתח היומן. לחץ שם "שמירה"','ok');reset()}
+    say('נפתח היומן. לחץ שם "שמירה"','ok');reset();
     return;
   }
   if(/^\d{9,}$/.test(delay)&&delay*1000<Date.now()){say('הזמן שבחרת כבר עבר','err');return}
   if(/^\d{9,}$/.test(delay)&&delay*1000-Date.now()>3*86400e3){say('אפשר עד 3 ימים קדימה','err');return}
   post(t,delay,false);
 };
-function reset(){$('txt').value='';lastTxt='';$('cal').hidden=true;$('whenBox').hidden=false;$('at').value='';$('at').hidden=true;delay='';pick(document.querySelector('#when button'));lbl()}
+function reset(){auto=false;$('txt').value='';lastTxt='';$('cal').hidden=true;$('whenBox').hidden=false;$('at').value='';$('at').hidden=true;delay='';pick(document.querySelector('#when button'));lbl()}
 function show(){
   $('hist').innerHTML=ls.get('hist',[]).map(h=>'<li>'+esc(h.t)+'<small>'+esc(h.w)+' · נשלח '+esc(new Date(h.s).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))+'</small></li>').join('')||'<li><small>עדיין אין</small></li>';
 }
