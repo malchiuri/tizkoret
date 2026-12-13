@@ -20,7 +20,9 @@ body{margin:0;background:var(--bg);color:#fff;font:17px/1.5 system-ui,"Segoe UI"
 main{max-width:520px;margin:0 auto;padding:8px 14px 30px}
 h1{font-size:22px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center}
 .gear{background:none;border:0;color:#fff;font-size:26px;width:44px;height:44px}
-.mic{display:block;margin:2px auto 10px;width:112px;height:112px;border-radius:50%;border:0;background:var(--acc);color:#14213d;font-size:20px;font-weight:700;box-shadow:0 8px 0 #c47d00}
+.mics{display:flex;justify-content:center;gap:28px;margin:2px 0 10px}
+.mic.cal2{background:#4285f4;color:#fff;box-shadow:0 8px 0 #2a5db0}
+.mic{display:block;width:108px;height:108px;border-radius:50%;border:0;background:var(--acc);color:#14213d;font-size:20px;font-weight:700;box-shadow:0 8px 0 #c47d00}
 .mic.on{background:var(--rec);color:#fff;box-shadow:0 8px 0 #9d1f2a;animation:p 1.2s infinite}
 @media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
 @keyframes p{50%{transform:scale(1.05)}}
@@ -65,8 +67,11 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
   <button class="sm" id="test">שלח בדיקה</button>
 </div>
 
-<button class="mic" id="mic">🎤<br>לחץ ודבר</button>
-<p class="hint" id="hint">לחץ ודבר. ליומן: התחל במילה "יומן"</p>
+<div class="mics">
+  <button class="mic" id="micR" data-m="rem" data-l="🎤<br>תזכורת">🎤<br>תזכורת</button>
+  <button class="mic cal2" id="micC" data-m="cal" data-l="🎤<br>יומן">🎤<br>יומן</button>
+</div>
+<p class="hint" id="hint">בחר: תזכורת לנייד, או אירוע ליומן Google</p>
 
 <textarea id="txt" placeholder="כאן יופיע הטקסט. אפשר גם לתקן ביד, או ללחוץ על המיקרופון של המקלדת"></textarea>
 
@@ -102,7 +107,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 <details><summary>נשלחו לאחרונה ▾</summary>
 <ul id="hist"></ul>
 </details>
-<p class="hint" style="margin-top:10px">גרסה 6 · מילת יומן</p>
+<p class="hint" style="margin-top:10px">גרסה 7 · שני כפתורים</p>
 </main>
 
 <script src="parse.js"></script>
@@ -138,17 +143,20 @@ $('at').onchange=()=>{const v=$('at').value;if(!v)return;auto=false;pick(null);d
 // הקלטה ותמלול
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,on=false,base='',tmr,sil;
-const kb=()=>{stop();$('mic').innerHTML='⌨<br>דבר דרך המקלדת';$('hint').textContent='לחץ על 🎤 במקלדת ודבר';$('mic').onclick=()=>$('txt').focus();$('txt').focus()};
-if(!SR){kb();$('mic').onclick=()=>$('txt').focus()}
+const MICS=[$('micR'),$('micC')];let mode='rem',cur=null,noMic=false;
+// בחירת מצב: תזכורת או יומן. מעבר למצב אחר מתחיל טקסט חדש
+const setMode=m=>{if(m!==mode){mode=m;$('txt').value=''}lastTxt='';understand()};
+const kb=()=>{stop();noMic=true;$('hint').textContent='לחץ על 🎤 במקלדת ודבר';$('txt').focus()};
+MICS.forEach(b=>b.onclick=()=>{if(noMic){setMode(b.dataset.m);$('txt').focus();return}if(on){const same=cur===b;stop();if(same)return}setMode(b.dataset.m);start(b)});
+if(!SR)kb();
 else{
   rec=new SR();rec.lang='he-IL';rec.continuous=true;rec.interimResults=true;
   rec.onresult=e=>{let fin='',tmp='';for(let i=0;i<e.results.length;i++){const r=e.results[i];(r.isFinal?(fin+=r[0].transcript+' '):(tmp+=r[0].transcript))}$('txt').value=(base+fin+tmp).trim();clearTimeout(tmr);tmr=setTimeout(understand,700);clearTimeout(sil);sil=setTimeout(stop,2500)};
   rec.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){on=false;kb()}else say('תקלה בהקלטה: '+e.error,'err')};
   rec.onend=()=>{if(on){try{base=$('txt').value+' ';rec.start()}catch(e){stop()}}};
-  $('mic').onclick=()=>on?stop():start();
 }
-function start(){base=$('txt').value?$('txt').value+' ':'';on=true;clearTimeout(sil);sil=setTimeout(stop,8000);$('mic').classList.add('on');$('mic').innerHTML='⏹<br>מקליט... לחץ לסיום';try{rec.start()}catch(e){}}
-function stop(){clearTimeout(sil);on=false;$('mic').classList.remove('on');$('mic').innerHTML='🎤<br>לחץ ודבר';try{rec.stop()}catch(e){};setTimeout(understand,400)}
+function start(b){cur=b;base=$('txt').value?$('txt').value+' ':'';on=true;clearTimeout(sil);sil=setTimeout(stop,8000);b.classList.add('on');b.innerHTML='⏹<br>מקליט...';try{rec.start()}catch(e){}}
+function stop(){clearTimeout(sil);on=false;MICS.forEach(b=>{b.classList.remove('on');b.innerHTML=b.dataset.l});try{rec&&rec.stop()}catch(e){};setTimeout(understand,400)}
 
 // יומן Google: הבנת המשפט ומילוי הכרטיס
 const p2=n=>String(n).padStart(2,'0');
@@ -158,7 +166,7 @@ function understand(){
   const t=$('txt').value.trim();
   if(t===lastTxt)return; lastTxt=t;
   // מילת פתיחה "יומן" = אירוע ליומן Google. בלי מילת פתיחה = תזכורת ל-NTFY
-  const isCal=CALW.test(t), body=t.replace(CALW,'');
+  const isCal=mode==='cal'||CALW.test(t), body=t.replace(CALW,'');
   const r=window.parseHe&&body?parseHe(body):{found:false};
   if(isCal){
     $('whenBox').hidden=true;$('cal').hidden=false;$('cEd').hidden=true;
@@ -202,7 +210,7 @@ function link(){
 }
 function sum(){
   const d=$('cD').value?$('cD').value.split('-').reverse().slice(0,2).join('/'):'';
-  $('cSum').textContent='📅 '+[$('cT').value,d+($('cH').value?' '+$('cH').value:''),$('cP').value].filter(Boolean).join(' · ');
+  $('cSum').textContent='📅 '+([$('cT').value,d+($('cH').value?' '+$('cH').value:''),$('cP').value].filter(Boolean).join(' · ')||'אירוע ליומן: מה, מתי ואיפה');
 }
 $('cFix').onclick=()=>{$('cEd').hidden=!$('cEd').hidden};
 ['cT','cD','cH','cP'].forEach(id=>$(id).oninput=()=>{link();sum()});
@@ -248,7 +256,7 @@ $('send').onclick=()=>{
   if(/^\d{9,}$/.test(delay)&&delay*1000-Date.now()>3*86400e3){say('אפשר עד 3 ימים קדימה','err');return}
   post(t,delay,false);
 };
-function reset(){auto=false;$('txt').value='';lastTxt='';$('cal').hidden=true;$('whenBox').hidden=false;$('at').value='';$('at').hidden=true;delay='';pick(document.querySelector('#when button'));lbl()}
+function reset(){auto=false;mode='rem';$('txt').value='';lastTxt='';$('cal').hidden=true;$('whenBox').hidden=false;$('at').value='';$('at').hidden=true;delay='';pick(document.querySelector('#when button'));lbl()}
 function show(){
   $('hist').innerHTML=ls.get('hist',[]).map(h=>'<li>'+esc(h.t)+'<small>'+esc(h.w)+' · נשלח '+esc(new Date(h.s).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))+'</small></li>').join('')||'<li><small>עדיין אין</small></li>';
 }
