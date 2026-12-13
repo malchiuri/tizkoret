@@ -93,6 +93,7 @@ li small{display:block;color:#cbd5e1}
 
 <h2>נשלחו לאחרונה</h2>
 <ul id="hist"></ul>
+<p class="hint" style="margin-top:16px">גרסה 3 · יומן</p>
 </main>
 
 <script src="parse.js"></script>
@@ -125,12 +126,12 @@ $('at').onchange=()=>{const v=$('at').value;if(!v)return;pick(null);delay=String
 
 // הקלטה ותמלול
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,on=false,base='';
+let rec=null,on=false,base='',tmr;
 const kb=()=>{stop();$('mic').innerHTML='⌨<br>דבר דרך המקלדת';$('hint').textContent='לחץ על 🎤 במקלדת ודבר';$('mic').onclick=()=>$('txt').focus();$('txt').focus()};
 if(!SR){kb();$('mic').onclick=()=>$('txt').focus()}
 else{
   rec=new SR();rec.lang='he-IL';rec.continuous=true;rec.interimResults=true;
-  rec.onresult=e=>{let fin='',tmp='';for(let i=0;i<e.results.length;i++){const r=e.results[i];(r.isFinal?(fin+=r[0].transcript+' '):(tmp+=r[0].transcript))}$('txt').value=(base+fin+tmp).trim()};
+  rec.onresult=e=>{let fin='',tmp='';for(let i=0;i<e.results.length;i++){const r=e.results[i];(r.isFinal?(fin+=r[0].transcript+' '):(tmp+=r[0].transcript))}$('txt').value=(base+fin+tmp).trim();clearTimeout(tmr);tmr=setTimeout(understand,700)};
   rec.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){on=false;kb()}else say('תקלה בהקלטה: '+e.error,'err')};
   rec.onend=()=>{if(on){try{base=$('txt').value+' ';rec.start()}catch(e){stop()}}};
   $('mic').onclick=()=>on?stop():start();
@@ -174,7 +175,7 @@ function link(){
   $('cGo').href='https://calendar.google.com/calendar/render?'+q.toString();
 }
 ['cT','cD','cH','cP'].forEach(id=>$(id).oninput=link);
-let tmr;$('txt').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(understand,800)});
+$('txt').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(understand,800)});
 $('cGo').onclick=e=>{if(!$('cGo').href){e.preventDefault();say('חסר תאריך','err');return}
   const h=ls.get('hist',[]);h.unshift({t:'📅 '+$('cT').value,w:'יומן '+$('cD').value.split('-').reverse().join('/')+($('cH').value?' '+$('cH').value:''),s:Date.now()});ls.set('hist',h.slice(0,20));show()};
 

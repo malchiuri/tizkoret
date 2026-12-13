@@ -1,4 +1,7 @@
-// מינימלי: מאפשר התקנה. תמיד מביא את הגרסה החדשה מהרשת.
+// מינימלי: מאפשר התקנה. תמיד מביא את הגרסה החדשה מהרשת (בלי זיכרון מטמון).
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', e => e.respondWith(fetch(e.request)));
+self.addEventListener('fetch', e => {
+  const r = e.request;
+  if (r.method === 'GET' && new URL(r.url).origin === location.origin) e.respondWith(fetch(r, {cache: 'no-cache'}));
+});
