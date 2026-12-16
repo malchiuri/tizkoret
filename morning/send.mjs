@@ -34,7 +34,7 @@ for (let i = 0; i < 4; i++) {
   try {
     const r = await fetch(NTFY + '/', {
       method: 'POST',
-      body: JSON.stringify({ topic: NTFY_TOPIC, title: claim.title, message: claim.message, tags: ['calendar'], priority: 3 }),
+      body: JSON.stringify({ topic: NTFY_TOPIC, title: claim.title, message: claim.message, priority: 3 }),
     });
     if (r.ok) {
       const done = await helper({ action: 'summaryDone', claim: claim.claim });
