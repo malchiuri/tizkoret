@@ -1,0 +1,35 @@
+name: Morning summary
+
+on:
+  schedule:
+    # Times are UTC. The helper only lets the summary out from 06:00 Israel time,
+    # so these cover 06:00 in winter (UTC+2) and in summer (UTC+3), with spares
+    # because GitHub can start scheduled runs late.
+    - cron: '0,30 3,4 * * *'
+    - cron: '0 5 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  actions: write   # for the keepalive step below
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send today's summary
+        env:
+          GAS_URL: ${{ secrets.GAS_URL }}
+          GAS_KEY: ${{ secrets.GAS_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: node morning/send.mjs
+      - name: Keepalive (GitHub turns off schedules after 60 days without activity)
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%d)" = "01" ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/morning.yml/enable" && echo "Schedule kept alive."
+          fi
