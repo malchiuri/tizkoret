@@ -107,7 +107,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 <details><summary>נשלחו לאחרונה ▾</summary>
 <ul id="hist"></ul>
 </details>
-<p class="hint" style="margin-top:10px">גרסה 9 · ביטול</p>
+<p class="hint" style="margin-top:10px">גרסה 10 · ערוץ חדש</p>
 </main>
 
 <script src="parse.js"></script>
@@ -124,7 +124,7 @@ $('srv').value=cfg.srv;$('top').value=cfg.top;
 $('gear').onclick=()=>{const s=$('set');s.style.display=s.style.display==='block'?'none':'block'};
 const keep=()=>{cfg=Object.assign(cfg,{srv:$('srv').value.trim().replace(/\/+$/,'')||'https://ntfy.sh',top:$('top').value.trim()});ls.set('cfg',cfg)};
 // חיבור "יומן ישיר": נפתח פעם אחת מקישור עם #g=...&k=... (הקוד הסודי לא נשמר באתר, רק בנייד)
-{const h=new URLSearchParams(location.hash.slice(1));if(h.get('g')&&h.get('k')){cfg.gid=h.get('g');cfg.gkey=h.get('k');ls.set('cfg',cfg);history.replaceState(null,'',location.pathname);setTimeout(()=>say('✔ יומן ישיר חובר','ok'),50)}}
+{const h=new URLSearchParams(location.hash.slice(1));if(h.get('t')){cfg.top=h.get('t');ls.set('cfg',cfg);$('top').value=cfg.top;history.replaceState(null,'',location.pathname);setTimeout(()=>say('✔ הערוץ עודכן','ok'),50)}if(h.get('g')&&h.get('k')){cfg.gid=h.get('g');cfg.gkey=h.get('k');ls.set('cfg',cfg);history.replaceState(null,'',location.pathname);setTimeout(()=>say('✔ יומן ישיר חובר','ok'),50)}}
 const gas=()=>cfg.gid&&cfg.gkey;let calFallback=false;
 $('srv').oninput=keep;$('top').oninput=keep;
 $('save').onclick=()=>{keep();say('נשמר','ok');$('set').style.display='none'};
