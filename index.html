@@ -110,7 +110,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 <details><summary>נשלחו לאחרונה ▾</summary>
 <ul id="hist"></ul>
 </details>
-<p class="hint" style="margin-top:10px">גרסה 13 · כפתור ניקוי</p>
+<p class="hint" style="margin-top:10px">גרסה 14 · זמן מהכפתורים</p>
 </main>
 
 <script src="parse.js"></script>
@@ -187,11 +187,7 @@ function understand(){
     sum();link();lbl();return;
   }
   $('cal').hidden=true;$('whenBox').hidden=false;
-  // תזכורת: אם נאמרה שעה (עד 3 ימים קדימה) היא נקבעת לבד
-  if(r.found&&!r.allDay&&r.start>Date.now()&&r.start-Date.now()<=3*86400e3){
-    $('at').value=ymd(r.start)+'T'+p2(r.start.getHours())+':'+p2(r.start.getMinutes());$('at').hidden=false;
-    pick(null);delay=String(Math.floor(r.start/1000));auto=true;
-  }else if(auto){auto=false;$('at').value='';$('at').hidden=true;delay='';pick(document.querySelector('#when button'))}
+  // תזכורת: הזמן נקבע רק בכפתורי "מתי להזכיר" (בקשת אורי 17/12). מה שנאמר במשפט לא משנה את הזמן
   lbl();
 }
 const CALW=/^\s*(?:ל|ב)?יומן[\s,.:\-]*/;
