@@ -107,7 +107,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 <details><summary>נשלחו לאחרונה ▾</summary>
 <ul id="hist"></ul>
 </details>
-<p class="hint" style="margin-top:10px">גרסה 10 · ערוץ חדש</p>
+<p class="hint" style="margin-top:10px">גרסה 11 · תחנת ממסר</p>
 </main>
 
 <script src="parse.js"></script>
@@ -115,6 +115,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 {
 const $=id=>document.getElementById(id);
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const RELAY='https://tizkoret-relay.malchiuri.workers.dev';
 let cfg=ls.get('cfg',{srv:'https://ntfy.sh',top:''});
 let delay='';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -236,7 +237,9 @@ async function post(text,d,isTest){
   if(d)body.delay=d;
   say('שולח...');
   try{
-    const r=await fetch(cfg.srv+'/',{method:'POST',body:JSON.stringify(body)});
+    // 16/12/2026: ntfy.sh blocks publishing from web pages -> our own relay on Cloudflare publishes for us
+    const url=/^https:\/\/ntfy\.sh$/.test(cfg.srv)?RELAY:cfg.srv+'/';
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok){let m='';try{m=(await r.json()).error||''}catch(e){}throw new Error(r.status+' '+m)}
     say(d?'נקבע! יגיע '+whenText(d):'נשלח!','ok');
     if(!isTest){
