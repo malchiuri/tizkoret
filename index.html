@@ -35,6 +35,8 @@ h2{font-size:16px;margin:10px 0 6px;color:#e5e7eb}
 .when button.sel{background:var(--acc);border-color:var(--acc);color:#14213d;font-weight:700}
 input{width:100%;min-height:48px;font-size:16px;border-radius:10px;border:0;padding:8px 10px;margin-top:8px}
 .big{width:100%;margin-top:12px;background:#2a9d8f;border-color:#2a9d8f;font-size:20px;font-weight:700;min-height:58px}
+.clrRow{display:flex;justify-content:flex-start;margin-top:4px}
+.clr{background:none;border:2px solid #334a7a;color:#e5e7eb;border-radius:10px;min-height:40px;padding:0 14px;font-size:15px}
 .msg{min-height:24px;margin-top:6px;text-align:center;font-weight:700}
 .ok{color:#8ef0b0}.err{color:#ffb4b4}
 ul{list-style:none;padding:0;margin:0}
@@ -74,6 +76,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 <p class="hint" id="hint">בחר: תזכורת לנייד, או אירוע ליומן Google</p>
 
 <textarea id="txt" placeholder="כאן יופיע הטקסט. אפשר גם לתקן ביד, או ללחוץ על המיקרופון של המקלדת"></textarea>
+<div class="clrRow"><button class="clr" id="clr">🗑 נקה</button></div>
 
 <div class="cal" id="cal" hidden>
   <div class="sum"><span id="cSum"></span><button class="fix" id="cFix">✏ תיקון</button><button class="fix" id="cNo">✖ ביטול</button></div>
@@ -107,7 +110,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 <details><summary>נשלחו לאחרונה ▾</summary>
 <ul id="hist"></ul>
 </details>
-<p class="hint" style="margin-top:10px">גרסה 11 · תחנת ממסר</p>
+<p class="hint" style="margin-top:10px">גרסה 12 · כפתור נקה</p>
 </main>
 
 <script src="parse.js"></script>
@@ -151,7 +154,10 @@ const MICS=[$('micR'),$('micC')];let mode='rem',cur=null,noMic=false;
 // בחירת מצב: תזכורת או יומן. מעבר למצב אחר מתחיל טקסט חדש
 const setMode=m=>{if(m!==mode){mode=m;$('txt').value=''}lastTxt='';understand()};
 const kb=()=>{stop();noMic=true;$('hint').textContent='לחץ על 🎤 במקלדת ודבר';$('txt').focus()};
-MICS.forEach(b=>b.onclick=()=>{if(noMic){setMode(b.dataset.m);$('txt').focus();return}if(on){const same=cur===b;stop();if(same)return}setMode(b.dataset.m);start(b)});
+// כל הקלטה חדשה מתחילה הודעה חדשה: טקסט ישן שלא נשלח נמחק
+const fresh=m=>{reset();say('','');setMode(m)};
+MICS.forEach(b=>b.onclick=()=>{if(noMic){fresh(b.dataset.m);$('txt').focus();return}if(on){const same=cur===b;stop();if(same)return}fresh(b.dataset.m);start(b)});
+$('clr').onclick=()=>{if(on){try{rec.abort()}catch(e){}stop()}fresh(mode);clearTimeout(tmr);$('txt').focus()};
 if(!SR)kb();
 else{
   rec=new SR();rec.lang='he-IL';rec.continuous=true;rec.interimResults=true;
