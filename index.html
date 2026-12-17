@@ -65,6 +65,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 <div id="set">
   <label>שרת<input id="srv" dir="ltr"></label>
   <label>ערוץ (topic)<input id="top" dir="ltr"></label>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="hs" style="width:auto;min-height:0;margin:0"> שליחה דרך HTTP Shortcuts בנייד</label>
   <button class="sm" id="save">שמור</button>
   <button class="sm" id="test">שלח בדיקה</button>
 </div>
@@ -110,7 +111,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 <details><summary>נשלחו לאחרונה ▾</summary>
 <ul id="hist"></ul>
 </details>
-<p class="hint" style="margin-top:10px">גרסה 14 · זמן מהכפתורים</p>
+<p class="hint" style="margin-top:10px">גרסה 15 · שליחה מהנייד</p>
 </main>
 
 <script src="parse.js"></script>
@@ -119,16 +120,19 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 const $=id=>document.getElementById(id);
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const RELAY='https://tizkoret-relay.malchiuri.workers.dev';
+// 17/12/2026: ntfy.sh counts free quota per IP; the relay shares Cloudflare IPs and hits 429.
+// So the phone itself publishes, through the free HTTP Shortcuts app (deep link + ready-made shortcut).
+const HS_ID='7a1c3e52-9b4d-4f6a-8e21-5d0c9f3b7a64';
 let cfg=ls.get('cfg',{srv:'https://ntfy.sh',top:''});
 let delay='';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // הגדרות
-$('srv').value=cfg.srv;$('top').value=cfg.top;
+$('srv').value=cfg.srv;$('top').value=cfg.top;$('hs').checked=!!cfg.hs;
 $('gear').onclick=()=>{const s=$('set');s.style.display=s.style.display==='block'?'none':'block'};
-const keep=()=>{cfg=Object.assign(cfg,{srv:$('srv').value.trim().replace(/\/+$/,'')||'https://ntfy.sh',top:$('top').value.trim()});ls.set('cfg',cfg)};
+const keep=()=>{cfg=Object.assign(cfg,{srv:$('srv').value.trim().replace(/\/+$/,'')||'https://ntfy.sh',top:$('top').value.trim(),hs:$('hs').checked});ls.set('cfg',cfg)};
 // חיבור "יומן ישיר": נפתח פעם אחת מקישור עם #g=...&k=... (הקוד הסודי לא נשמר באתר, רק בנייד)
-{const h=new URLSearchParams(location.hash.slice(1));if(h.get('t')){cfg.top=h.get('t');ls.set('cfg',cfg);$('top').value=cfg.top;history.replaceState(null,'',location.pathname);setTimeout(()=>say('✔ הערוץ עודכן','ok'),50)}if(h.get('g')&&h.get('k')){cfg.gid=h.get('g');cfg.gkey=h.get('k');ls.set('cfg',cfg);history.replaceState(null,'',location.pathname);setTimeout(()=>say('✔ יומן ישיר חובר','ok'),50)}}
+{const h=new URLSearchParams(location.hash.slice(1));if(h.get('t')){cfg.top=h.get('t');ls.set('cfg',cfg);$('top').value=cfg.top;history.replaceState(null,'',location.pathname);setTimeout(()=>say('✔ הערוץ עודכן','ok'),50)}if(h.get('hs')){cfg.hs=h.get('hs')==='1';ls.set('cfg',cfg);$('hs').checked=cfg.hs;history.replaceState(null,'',location.pathname)}if(h.get('g')&&h.get('k')){cfg.gid=h.get('g');cfg.gkey=h.get('k');ls.set('cfg',cfg);history.replaceState(null,'',location.pathname);setTimeout(()=>say('✔ יומן ישיר חובר','ok'),50)}}
 const gas=()=>cfg.gid&&cfg.gkey;let calFallback=false;
 $('srv').oninput=keep;$('top').oninput=keep;
 $('save').onclick=()=>{keep();say('נשמר','ok');$('set').style.display='none'};
@@ -237,6 +241,13 @@ async function post(text,d,isTest){
   if(!cfg.top){say('כתוב את שם הערוץ בשדה למעלה','err');$('set').style.display='block';$('top').focus();scrollTo(0,0);return}
   const body={topic:cfg.top,message:text,title:isTest?'בדיקה':'⏰ תזכורת',tags:['alarm_clock'],priority:4};
   if(d)body.delay=d;
+  if(cfg.hs){
+    // send from the phone itself: HTTP Shortcuts gets the JSON and POSTs it to ntfy.sh
+    location.href='http-shortcuts://'+HS_ID+'?tzbody='+encodeURIComponent(JSON.stringify(body));
+    say((d?'נשלח לתזמון: '+whenText(d):'נשלח')+'. אמורה לקפוץ הודעה "✔ התזכורת נשלחה ל-ntfy"','ok');
+    if(!isTest){const h=ls.get('hist',[]);h.unshift({t:text,w:whenText(d),s:Date.now()});ls.set('hist',h.slice(0,20));show();reset()}
+    return;
+  }
   say('שולח...');
   try{
     // 16/12/2026: ntfy.sh blocks publishing from web pages -> our own relay on Cloudflare publishes for us

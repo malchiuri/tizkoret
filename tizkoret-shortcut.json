@@ -1,0 +1,38 @@
+{
+ "version": 92,
+ "compatibilityVersion": 90,
+ "categories": [
+  {
+   "id": "c4d5e6f7-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
+   "name": "תזכורת",
+   "shortcuts": [
+    {
+     "id": "7a1c3e52-9b4d-4f6a-8e21-5d0c9f3b7a64",
+     "name": "תזכורת ל-ntfy",
+     "description": "נשלח מאפליקציית התזכורת. לא לשנות.",
+     "method": "POST",
+     "url": "https://ntfy.sh/",
+     "contentType": "application/json",
+     "bodyContent": "{{tzbody}}",
+     "timeout": 20000,
+     "responseHandling": {
+      "uiType": "toast",
+      "successOutput": "message",
+      "successMessage": "✔ התזכורת נשלחה ל-ntfy",
+      "failureOutput": "simple"
+     }
+    }
+   ]
+  }
+ ],
+ "variables": [
+  {
+   "id": "3e8f2b19-6c4a-4d7e-9a15-0b2c7d9e4f31",
+   "key": "tzbody",
+   "type": "constant",
+   "value": "",
+   "jsonEncode": false,
+   "urlEncode": false
+  }
+ ]
+}
