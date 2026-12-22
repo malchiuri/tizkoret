@@ -22,8 +22,6 @@ h1{font-size:22px;margin:0 0 4px;display:flex;justify-content:space-between;alig
 .gear{background:none;border:0;color:#fff;font-size:26px;width:44px;height:44px}
 .mics{display:flex;justify-content:center;gap:28px;margin:2px 0 10px}
 .mic.cal2{background:#4285f4;color:#fff;box-shadow:0 8px 0 #2a5db0}
-.mic.task{background:#22a06b;color:#fff;box-shadow:0 8px 0 #157a4f}
-.mics.three{gap:12px}.mics.three .mic{width:98px;height:98px;font-size:18px}
 .mic{display:block;width:108px;height:108px;border-radius:50%;border:0;background:var(--acc);color:#14213d;font-size:20px;font-weight:700;box-shadow:0 8px 0 #c47d00}
 .mic.on{background:var(--rec);color:#fff;box-shadow:0 8px 0 #9d1f2a;animation:p 1.2s infinite}
 @media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
@@ -75,7 +73,6 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 <div class="mics">
   <button class="mic" id="micR" data-m="rem" data-l="🎤<br>תזכורת">🎤<br>תזכורת</button>
   <button class="mic cal2" id="micC" data-m="cal" data-l="🎤<br>יומן">🎤<br>יומן</button>
-  <button class="mic task" id="micT" data-m="task" data-l="🎤<br>לביצוע" hidden>🎤<br>לביצוע</button>
 </div>
 <p class="hint" id="hint">בחר: תזכורת לנייד, או אירוע ליומן Google</p>
 
@@ -114,7 +111,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 <details><summary>נשלחו לאחרונה ▾</summary>
 <ul id="hist"></ul>
 </details>
-<p class="hint" style="margin-top:10px">גרסה 16 · לביצוע</p>
+<p class="hint" style="margin-top:10px">גרסה 15 · שליחה מהנייד</p>
 </main>
 
 <script src="parse.js"></script>
@@ -135,7 +132,7 @@ $('srv').value=cfg.srv;$('top').value=cfg.top;$('hs').checked=!!cfg.hs;
 $('gear').onclick=()=>{const s=$('set');s.style.display=s.style.display==='block'?'none':'block'};
 const keep=()=>{cfg=Object.assign(cfg,{srv:$('srv').value.trim().replace(/\/+$/,'')||'https://ntfy.sh',top:$('top').value.trim(),hs:$('hs').checked});ls.set('cfg',cfg)};
 // חיבור "יומן ישיר": נפתח פעם אחת מקישור עם #g=...&k=... (הקוד הסודי לא נשמר באתר, רק בנייד)
-{const h=new URLSearchParams(location.hash.slice(1));if(h.get('t')){cfg.top=h.get('t');ls.set('cfg',cfg);$('top').value=cfg.top;history.replaceState(null,'',location.pathname);setTimeout(()=>say('✔ הערוץ עודכן','ok'),50)}if(h.get('va')){cfg.va=h.get('va');ls.set('cfg',cfg);history.replaceState(null,'',location.pathname);setTimeout(()=>say('✔ כפתור "לביצוע" חובר','ok'),50)}if(h.get('hs')){cfg.hs=h.get('hs')==='1';ls.set('cfg',cfg);$('hs').checked=cfg.hs;history.replaceState(null,'',location.pathname)}if(h.get('g')&&h.get('k')){cfg.gid=h.get('g');cfg.gkey=h.get('k');ls.set('cfg',cfg);history.replaceState(null,'',location.pathname);setTimeout(()=>say('✔ יומן ישיר חובר','ok'),50)}}
+{const h=new URLSearchParams(location.hash.slice(1));if(h.get('t')){cfg.top=h.get('t');ls.set('cfg',cfg);$('top').value=cfg.top;history.replaceState(null,'',location.pathname);setTimeout(()=>say('✔ הערוץ עודכן','ok'),50)}if(h.get('hs')){cfg.hs=h.get('hs')==='1';ls.set('cfg',cfg);$('hs').checked=cfg.hs;history.replaceState(null,'',location.pathname)}if(h.get('g')&&h.get('k')){cfg.gid=h.get('g');cfg.gkey=h.get('k');ls.set('cfg',cfg);history.replaceState(null,'',location.pathname);setTimeout(()=>say('✔ יומן ישיר חובר','ok'),50)}}
 const gas=()=>cfg.gid&&cfg.gkey;let calFallback=false;
 $('srv').oninput=keep;$('top').oninput=keep;
 $('save').onclick=()=>{keep();say('נשמר','ok');$('set').style.display='none'};
@@ -157,10 +154,7 @@ $('at').onchange=()=>{const v=$('at').value;if(!v)return;auto=false;pick(null);d
 // הקלטה ותמלול
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,on=false,base='',tmr,sil;
-// 22/12/2026 "לביצוע": a task for the voice assistant on the home PC (it asks Uri on the phone before any call).
-// Shown only on a phone that got the link #va=<topic>.
-if(cfg.va){$('micT').hidden=false;document.querySelector('.mics').classList.add('three')}
-const MICS=[$('micR'),$('micC'),$('micT')];let mode='rem',cur=null,noMic=false;
+const MICS=[$('micR'),$('micC')];let mode='rem',cur=null,noMic=false;
 // בחירת מצב: תזכורת או יומן. מעבר למצב אחר מתחיל טקסט חדש
 const setMode=m=>{if(m!==mode){mode=m;$('txt').value=''}lastTxt='';understand()};
 const kb=()=>{stop();noMic=true;$('hint').textContent='לחץ על 🎤 במקלדת ודבר';$('txt').focus()};
@@ -185,7 +179,6 @@ let lastTxt='';
 function understand(){
   const t=$('txt').value.trim();
   if(t===lastTxt)return; lastTxt=t;
-  if(mode==='task'){$('cal').hidden=true;$('whenBox').hidden=true;lbl();return}
   // מילת פתיחה "יומן" = אירוע ליומן Google. בלי מילת פתיחה = תזכורת ל-NTFY
   const isCal=mode==='cal'||CALW.test(t), body=t.replace(CALW,'');
   const r=window.parseHe&&body?parseHe(body):{found:false};
@@ -206,7 +199,7 @@ let auto=false;
 const okTs=d=>/^\d{9,}$/.test(d)&&d*1000>Date.now()&&d*1000-Date.now()<=3*86400e3;
 function lbl(){
   const c=!$('cal').hidden;
-  $('send').textContent=mode==='task'?'🤖 שלח לעוזרת':c?'📅 הוסף ליומן':'שלח תזכורת';
+  $('send').textContent=c?'📅 הוסף ליומן':'שלח תזכורת';
 }
 function link(){
   const d=$('cD').value.replace(/-/g,''),h=$('cH').value;
@@ -273,7 +266,6 @@ $('send').onclick=()=>{
   understand();
   const t=$('txt').value.trim();
   if(!t){say('אין טקסט. לחץ על המיקרופון ודבר','err');return}
-  if(mode==='task'){postTask(t);return}
   if(!$('cal').hidden){
     if(!$('cGo').href){say('חסר תאריך','err');return}
     if(gas()&&!calFallback){saveCal();return}
@@ -286,17 +278,6 @@ $('send').onclick=()=>{
   if(/^\d{9,}$/.test(delay)&&delay*1000-Date.now()>3*86400e3){say('אפשר עד 3 ימים קדימה','err');return}
   post(t,delay,false);
 };
-async function postTask(text){
-  keep();
-  const body={topic:cfg.va,message:text,title:'לביצוע',tags:['robot']};
-  const done=()=>{const h=ls.get('hist',[]);h.unshift({t:'🤖 '+text,w:'לביצוע',s:Date.now()});ls.set('hist',h.slice(0,20));show();reset();
-    say('✔ נשלח לעוזרת. בעוד רגע תקבל בנייד בקשה לאשר','ok')};
-  if(cfg.hs){location.href='http-shortcuts://'+HS_ID+'?tzbody='+encodeURIComponent(JSON.stringify(body));done();return}
-  say('שולח...');
-  try{const r=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    if(!r.ok)throw new Error(r.status);done()}
-  catch(e){say('לא נשלח ('+e.message+'). צריך שליחה דרך HTTP Shortcuts (⚙)','err')}
-}
 async function saveCal(){
   const d=$('cD').value,h=$('cH').value,b={key:cfg.gkey,title:$('cT').value.trim()||'אירוע',location:$('cP').value.trim(),details:$('txt').value.trim().replace(CALW,'')};
   if(h){const st=new Date(d+'T'+h).getTime();b.start=st;b.end=st+3600e3}else{b.allDay=true;b.date=d}
