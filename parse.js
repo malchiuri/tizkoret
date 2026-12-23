@@ -15,6 +15,7 @@
   function parseHe(text, now) {
     now = now || new Date();
     let s = ' ' + String(text).replace(/[״"]/g, '"').replace(/\s+/g, ' ').trim() + ' ';
+    s = wordDates(s);
     const cut = []; // קטעים שזוהו כתאריך או שעה
     const take = (m) => { cut.push([m.index, m.index + m[0].length]); };
     let date = null, hh = null, mm = 0, qual = '';
@@ -24,7 +25,7 @@
     // ---- טווח תאריכים: "מ-1.1.2027 עד 5.1.2027", "מה-1 בינואר עד ה-5 בינואר", "מ-1 עד 5 בינואר" ----
     let endDate = null;
     const DTOK = '(\\d{1,2}(?:[./]\\d{1,2}(?:[./]\\d{2,4})?|\\s?(?:ב|ל|של)?[-־]?\\s?' + '(?:' + MONTH_RE.slice(1, -1) + ')(?:\\s\\d{4})?)?)';
-    if ((m = new RegExp(B + '(?:החל\\s)?(?:מ|מה|בין|בין\\sה)?[-־]?\\s?' + DTOK + '\\s?(?:עד|ועד|-|–|ל)\\s?(?:ה|ל)?[-־]?\\s?' + DTOK + E).exec(s))) {
+    if ((m = new RegExp(B + '(?:החל\\s)?(?:תמיד\\s)?(?:מ|מה|בין|בין\\sה)?(?:\\s?(?:תאריך|יום)\\s?)?(?:ה)?[-־]?\\s?' + DTOK + '\\s?(?:עד|ועד|-|–|ל)(?:\\s(?:תאריך|יום))?\\s?(?:ה|ל)?[-־]?\\s?' + DTOK + E).exec(s))) {
       const b = tok(m[2], null, now, today);
       const a = b && tok(m[1], b, now, today);
       if (a && b && b >= a && (b - a) / 864e5 <= 60) { date = a; endDate = b; take(m); }
@@ -130,6 +131,33 @@
     if (y === null && !ref && r < today) r.setFullYear(r.getFullYear() + 1);
     if (y === null && ref && r > ref) r.setFullYear(r.getFullYear() - 1); // 30 בדצמבר עד 3 בינואר
     return r;
+  }
+  // תאריך שנאמר במילים -> ספרות. "ראשון לראשון 2027" -> 1.1.2027, "חמישה בינואר" -> 5 בינואר
+  const U = [[1,'אחד|אחת|ראשון|ראשונה'],[2,'שניים|שתיים|שנים|שתים|שני|שנייה|שניה'],[3,'שלושה|שלוש|שלישי|שלישית'],[4,'ארבעה|ארבע|רביעי|רביעית'],
+    [5,'חמישה|חמש|חמישי|חמישית'],[6,'שישה|שש|שישי|שישית'],[7,'שבעה|שבע|שביעי|שביעית'],[8,'שמונה|שמיני|שמינית'],[9,'תשעה|תשע|תשיעי|תשיעית'],[10,'עשרה|עשר|עשירי|עשירית']];
+  const NUMW = [];
+  for (const [n, w] of U) if (n < 10) {
+    NUMW.push([n + 10, '(?:' + w.split('|').filter(x => !/י$|ית$|ון$|ונה$|יה$/.test(x)).join('|') + ')\\s(?:עשרה|עשר)']);
+    NUMW.push([20 + n, 'עשרים\\sו(?:' + w + ')']);
+    if (n === 1) NUMW.push([31, 'שלושים\\sו(?:' + w + ')']);
+  }
+  NUMW.push([20, 'עשרים'], [30, 'שלושים']);
+  for (const [n, w] of U) NUMW.push([n, '(?:' + w + ')']);
+  const NW = '(?:ה)?(' + NUMW.map(x => x[1]).join('|') + ')';
+  const numOf = w => { w = w.replace(/^ה(?=[א-ת]{3})/, ''); for (const [n, r] of NUMW) if (new RegExp('^(?:' + r + ')$').test(w)) return n; return null; };
+  function wordDates(s) {
+    // יום + חודש, אחד מהם לפחות במילים: "ראשון לראשון 2027", "1 לראשון", "חמישי לחודש הראשון"
+    s = s.replace(new RegExp('((?:^|[\\s,\\-־])מ?)(?:' + NW + '|(\\d{1,2}))\\s?(?:ל|ב|של)[-־]?\\s?(?:חודש\\s)?(?:' + NW + '|(\\d{1,2}))(?:\\s(\\d{4}))?(?=$|[\\s,.?!])', 'g'),
+      (all, pre, dw, dn, mw, mn, y) => {
+        if (!dw && !mw) return all;
+        const d = dw ? numOf(dw) : +dn, mo = mw ? numOf(mw) : +mn;
+        if (!d || !mo || d > 31 || mo > 12) return all;
+        return pre + (/מ$/.test(pre) ? '-' : '') + d + '.' + mo + (y ? '.' + y : '');
+      });
+    // יום במילים + שם חודש: "חמישה בינואר"
+    s = s.replace(new RegExp('((?:^|[\\s,\\-־])מ?)' + NW + '(?=\\s?(?:ב|ל|של)[-־]?\\s?' + MONTH_RE + ')', 'g'),
+      (all, pre, dw) => { const d = numOf(dw); return d && d <= 31 ? pre + (/מ$/.test(pre) ? '-' : '') + d : all; });
+    return s;
   }
   function minw(w) {
     return {'וחצי':30,'ורבע':15,'ועשרה':10,'ועשרים':20,'וחמישה':5,'וחמש':5,'ארבעים וחמש':45,'רבע ל':-15}[w] || 0;
