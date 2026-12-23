@@ -21,8 +21,18 @@
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     let m;
 
+    // ---- טווח תאריכים: "מ-1.1.2027 עד 5.1.2027", "מה-1 בינואר עד ה-5 בינואר", "מ-1 עד 5 בינואר" ----
+    let endDate = null;
+    const DTOK = '(\\d{1,2}(?:[./]\\d{1,2}(?:[./]\\d{2,4})?|\\s?(?:ב|ל|של)?[-־]?\\s?' + '(?:' + MONTH_RE.slice(1, -1) + ')(?:\\s\\d{4})?)?)';
+    if ((m = new RegExp(B + '(?:החל\\s)?(?:מ|מה|בין|בין\\sה)?[-־]?\\s?' + DTOK + '\\s?(?:עד|ועד|-|–|ל)\\s?(?:ה|ל)?[-־]?\\s?' + DTOK + E).exec(s))) {
+      const b = tok(m[2], null, now, today);
+      const a = b && tok(m[1], b, now, today);
+      if (a && b && b >= a && (b - a) / 864e5 <= 60) { date = a; endDate = b; take(m); }
+    }
+
     // ---- תאריך ----
-    if ((m = new RegExp(B + '(?:ה|ב)?[-־]?\\s?(\\d{1,2})\\s?(?:ב|ל|של)?[-־]?\\s?' + MONTH_RE + '(?:\\s(\\d{4}))?' + E).exec(s))) {
+    if (date) {
+    } else if ((m = new RegExp(B + '(?:ה|ב)?[-־]?\\s?(\\d{1,2})\\s?(?:ב|ל|של)?[-־]?\\s?' + MONTH_RE + '(?:\\s(\\d{4}))?' + E).exec(s))) {
       let mon = MONTHS.indexOf(m[2] === 'מרס' ? 'מרץ' : m[2]);
       let y = m[3] ? +m[3] : now.getFullYear();
       date = new Date(y, mon, +m[1]);
@@ -101,7 +111,25 @@
     title = title.replace(/^(?:תכניס|תכניסי|תרשום|תרשמי|תוסיף|תוסיפי|תקבע|תקבעי|קבע|רשום)\s(?:ליומן|ביומן|לי)?\s?/, '')
                  .replace(/^(?:תזכיר|תזכירי)\sלי\s?/, '').replace(/^(?:יש\sלי|לי)\s/, '');
     title = clean(title);
-    return { title, place: clean(place), start, allDay, found: !!start };
+    // טווח של כמה ימים = אירוע של ימים שלמים (end = היום האחרון, כולל)
+    if (endDate) { start = date; allDay = true; }
+    return { title, place: clean(place), start, end: endDate, allDay, found: !!start };
+  }
+  // תאריך בודד מתוך טווח. ref = התאריך השני (נותן חודש ושנה אם חסרים)
+  function tok(t, ref, now, today) {
+    t = t.trim(); let m, d, mon, y = null;
+    if ((m = /^(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?$/.exec(t))) {
+      d = +m[1]; mon = +m[2] - 1; if (m[3]) y = +m[3] < 100 ? 2000 + +m[3] : +m[3];
+    } else if ((m = new RegExp('^(\\d{1,2})\\s?(?:ב|ל|של)?[-־]?\\s?' + MONTH_RE + '(?:\\s(\\d{4}))?$').exec(t))) {
+      d = +m[1]; mon = MONTHS.indexOf(m[2] === 'מרס' ? 'מרץ' : m[2]); if (m[3]) y = +m[3];
+    } else if ((m = /^(\d{1,2})$/.exec(t)) && ref) {
+      d = +m[1]; mon = ref.getMonth(); y = ref.getFullYear();
+    } else return null;
+    if (mon < 0 || mon > 11 || d < 1 || d > 31) return null;
+    let r = new Date(y || (ref ? ref.getFullYear() : now.getFullYear()), mon, d);
+    if (y === null && !ref && r < today) r.setFullYear(r.getFullYear() + 1);
+    if (y === null && ref && r > ref) r.setFullYear(r.getFullYear() - 1); // 30 בדצמבר עד 3 בינואר
+    return r;
   }
   function minw(w) {
     return {'וחצי':30,'ורבע':15,'ועשרה':10,'ועשרים':20,'וחמישה':5,'וחמש':5,'ארבעים וחמש':45,'רבע ל':-15}[w] || 0;

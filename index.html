@@ -85,6 +85,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
   <label>מה<input id="cT"></label>
   <div class="row">
     <label>תאריך<input type="date" id="cD"></label>
+    <label>עד תאריך<input type="date" id="cD2"></label>
     <label>שעה<input type="time" id="cH"></label>
   </div>
   <label>איפה<input id="cP"></label>
@@ -111,7 +112,7 @@ details{margin-top:14px}summary{color:#cbd5e1;font-size:15px;min-height:40px;dis
 <details><summary>נשלחו לאחרונה ▾</summary>
 <ul id="hist"></ul>
 </details>
-<p class="hint" style="margin-top:10px">גרסה 15 · שליחה מהנייד</p>
+<p class="hint" style="margin-top:10px">גרסה 16 · כמה ימים ביומן</p>
 </main>
 
 <script src="parse.js"></script>
@@ -186,8 +187,8 @@ function understand(){
     $('whenBox').hidden=true;$('cal').hidden=false;$('cEd').hidden=true;
     if(r.found){
       $('cT').value=r.title||body;$('cP').value=r.place;
-      $('cD').value=ymd(r.start);$('cH').value=r.allDay?'':p2(r.start.getHours())+':'+p2(r.start.getMinutes());
-    }else{$('cT').value=body;$('cP').value='';$('cD').value='';$('cH').value='';if(body)$('cEd').hidden=false}
+      $('cD').value=ymd(r.start);$('cD2').value=r.end?ymd(r.end):'';$('cH').value=r.allDay?'':p2(r.start.getHours())+':'+p2(r.start.getMinutes());
+    }else{$('cT').value=body;$('cP').value='';$('cD').value='';$('cD2').value='';$('cH').value='';if(body)$('cEd').hidden=false}
     sum();link();lbl();return;
   }
   $('cal').hidden=true;$('whenBox').hidden=false;
@@ -202,7 +203,7 @@ function lbl(){
   $('send').textContent=c?'📅 הוסף ליומן':'שלח תזכורת';
 }
 function link(){
-  const d=$('cD').value.replace(/-/g,''),h=$('cH').value;
+  const d=$('cD').value.replace(/-/g,''),h=multi()?'':$('cH').value;
   let dates;
   if(!d){$('cGo').removeAttribute('href');return}
   if(h){
@@ -210,7 +211,7 @@ function link(){
     const f=x=>ymd(x).replace(/-/g,'')+'T'+p2(x.getHours())+p2(x.getMinutes())+'00';
     dates=f(s)+'/'+f(e);
   }else{
-    const n=new Date($('cD').value+'T12:00');n.setDate(n.getDate()+1);
+    const n=new Date((multi()?$('cD2').value:$('cD').value)+'T12:00');n.setDate(n.getDate()+1);
     dates=d+'/'+ymd(n).replace(/-/g,'');
   }
   const q=new URLSearchParams({action:'TEMPLATE',text:$('cT').value.trim()||'אירוע',dates,ctz:'Asia/Jerusalem'});
@@ -219,15 +220,17 @@ function link(){
   $('cGo').href='https://calendar.google.com/calendar/render?'+q.toString();
 }
 function sum(){
-  const d=$('cD').value?$('cD').value.split('-').reverse().slice(0,2).join('/'):'';
+  const f=v=>v.split('-').reverse().slice(0,2).join('/'),d=$('cD').value?f($('cD').value)+(multi()?' עד '+f($('cD2').value):''):'';
   $('cSum').textContent='📅 '+([$('cT').value,d+($('cH').value?' '+$('cH').value:''),$('cP').value].filter(Boolean).join(' · ')||'אירוע ליומן: מה, מתי ואיפה');
 }
 $('cFix').onclick=()=>{$('cEd').hidden=!$('cEd').hidden};
 $('cNo').onclick=()=>{if(on)stop();setTimeout(()=>{reset();say('בוטל')},450)};
-['cT','cD','cH','cP'].forEach(id=>$(id).oninput=()=>{link();sum()});
+// כמה ימים: יש תאריך סיום אחרי תאריך ההתחלה
+const multi=()=>!!$('cD2').value&&$('cD2').value>$('cD').value;
+['cT','cD','cD2','cH','cP'].forEach(id=>$(id).oninput=()=>{link();sum()});
 $('txt').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(understand,800)});
 function toCal(){
-  const h=ls.get('hist',[]);h.unshift({t:'📅 '+$('cT').value,w:'יומן '+$('cD').value.split('-').reverse().join('/')+($('cH').value?' '+$('cH').value:''),s:Date.now()});ls.set('hist',h.slice(0,20));show()}
+  const h=ls.get('hist',[]);h.unshift({t:'📅 '+$('cT').value,w:'יומן '+$('cD').value.split('-').reverse().join('/')+(multi()?' עד '+$('cD2').value.split('-').reverse().join('/'):'')+(!multi()&&$('cH').value?' '+$('cH').value:''),s:Date.now()});ls.set('hist',h.slice(0,20));show()}
 
 // שליחה
 function say(t,c){$('msg').textContent=t;$('msg').className='msg '+(c||'')}
@@ -279,13 +282,13 @@ $('send').onclick=()=>{
   post(t,delay,false);
 };
 async function saveCal(){
-  const d=$('cD').value,h=$('cH').value,b={key:cfg.gkey,title:$('cT').value.trim()||'אירוע',location:$('cP').value.trim(),details:$('txt').value.trim().replace(CALW,'')};
-  if(h){const st=new Date(d+'T'+h).getTime();b.start=st;b.end=st+3600e3}else{b.allDay=true;b.date=d}
+  const d=$('cD').value,h=multi()?'':$('cH').value,b={key:cfg.gkey,title:$('cT').value.trim()||'אירוע',location:$('cP').value.trim(),details:$('txt').value.trim().replace(CALW,'')};
+  if(h){const st=new Date(d+'T'+h).getTime();b.start=st;b.end=st+3600e3}else{b.allDay=true;b.date=d;if(multi())b.endDate=$('cD2').value}
   say('שומר ביומן...');$('send').disabled=true;
   try{
     const r=await fetch('https://script.google.com/macros/s/'+cfg.gid+'/exec',{method:'POST',body:JSON.stringify(b)});
     const j=await r.json();if(!j.ok)throw new Error(j.err||'?');
-    const what=$('cT').value+' · '+d.split('-').reverse().slice(0,2).join('/')+(h?' '+h:'');
+    const what=$('cT').value+' · '+d.split('-').reverse().slice(0,2).join('/')+(multi()?' עד '+$('cD2').value.split('-').reverse().slice(0,2).join('/'):'')+(h?' '+h:'');
     toCal();reset();say('✔ נשמר ביומן: '+what,'ok');
   }catch(e){calFallback=true;say('לא נשמר ('+e.message+'). לחץ שוב לפתוח את היומן','err')}
   finally{$('send').disabled=false}
